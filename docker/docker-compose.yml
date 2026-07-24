@@ -1,0 +1,76 @@
+# Unsloth Foundation Toolkit — containerized stack
+#   docker compose --profile rocm up      # AMD (RX 9070 XT/XTX etc.)
+#   docker compose --profile cuda up      # NVIDIA
+#   docker compose --profile xpu  up      # Intel Arc / Max
+# Ports: 8888 Unsloth Studio, 7860 UFT dashboard.
+services:
+
+  uft-rocm:
+    profiles: ["rocm"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rocm
+    image: uft:rocm
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    security_opt:
+      - seccomp=unconfined
+    ipc: host
+    shm_size: 16g
+    volumes:
+      - uft-models:/root/.cache/huggingface
+      - ../workspace:/workspace
+    ports:
+      - "8888:8888"
+      - "7860:7860"
+    stdin_open: true
+    tty: true
+
+  uft-cuda:
+    profiles: ["cuda"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cuda
+    image: uft:cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ipc: host
+    shm_size: 16g
+    volumes:
+      - uft-models:/root/.cache/huggingface
+      - ../workspace:/workspace
+    ports:
+      - "8888:8888"
+      - "7860:7860"
+    stdin_open: true
+    tty: true
+
+  uft-xpu:
+    profiles: ["xpu"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.xpu
+    image: uft:xpu
+    devices:
+      - /dev/dri
+    ipc: host
+    shm_size: 16g
+    volumes:
+      - uft-models:/root/.cache/huggingface
+      - ../workspace:/workspace
+    ports:
+      - "8888:8888"
+      - "7860:7860"
+    stdin_open: true
+    tty: true
+
+volumes:
+  uft-models:

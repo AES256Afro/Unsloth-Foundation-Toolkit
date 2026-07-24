@@ -1,0 +1,16 @@
+# Unsloth Foundation Toolkit — Intel GPU (XPU) image
+# Intel's official XPU PyTorch base with oneAPI runtime.
+FROM intel/intel-extension-for-pytorch:2.8.10-xpu
+
+WORKDIR /workspace
+
+COPY . /opt/uft
+RUN pip install --no-cache-dir /opt/uft && \
+    git clone --depth 1 https://github.com/unslothai/unsloth.git /opt/unsloth && \
+    pip install --no-cache-dir "/opt/unsloth[intel-gpu-torch290]" || \
+    pip install --no-cache-dir unsloth unsloth_zoo
+
+RUN python -m uft info || true
+
+EXPOSE 8888 7860
+CMD ["bash", "-lc", "python -m uft doctor; exec bash"]

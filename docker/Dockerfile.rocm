@@ -1,0 +1,22 @@
+# Unsloth Foundation Toolkit — AMD ROCm image
+# Targets RDNA3/RDNA4 (incl. gfx1201: RX 9070 / 9070 XT / XTX) and CDNA.
+# The official ROCm PyTorch image bundles matching rocBLAS/rocBLASLt kernels,
+# which is the reliable fix for gfx1201 lookup failures on host installs.
+FROM rocm/pytorch:latest
+
+WORKDIR /workspace
+
+# Toolkit + Unsloth (no xformers on ROCm — Triton/CK attention instead)
+COPY . /opt/uft
+RUN pip install --no-cache-dir /opt/uft && \
+    pip install --no-cache-dir unsloth unsloth_zoo && \
+    pip uninstall -y xformers || true
+
+# Multi-backend bitsandbytes for 4-bit/QLoRA on ROCm
+RUN pip install --no-cache-dir --force-reinstall "bitsandbytes>=0.44" || true
+
+# Sanity check at build time (non-fatal — no GPU during build)
+RUN python -m uft info || true
+
+EXPOSE 8888 7860
+CMD ["bash", "-lc", "python -m uft doctor; exec bash"]

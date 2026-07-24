@@ -1,0 +1,13 @@
+# Unsloth Foundation Toolkit — NVIDIA CUDA image
+FROM pytorch/pytorch:latest
+
+WORKDIR /workspace
+
+COPY . /opt/uft
+RUN pip install --no-cache-dir /opt/uft && \
+    pip install --no-cache-dir unsloth unsloth_zoo
+
+RUN python -m uft info || true
+
+EXPOSE 8888 7860
+CMD ["bash", "-lc", "python -m uft doctor; exec bash"]
