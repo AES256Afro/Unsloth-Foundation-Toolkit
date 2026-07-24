@@ -20,6 +20,17 @@ def worst_severity(findings: list[Finding]) -> str:
               default="ok")
 
 
+def _next_action(findings: list[Finding]) -> str:
+    """The one command to run next: worst finding first, remedy first line."""
+    for sev in ("error", "warn", "info"):
+        for f in findings:
+            if f.severity == sev and f.remedy:
+                cmd = f.remedy[0].split("#")[0].strip()
+                if cmd:
+                    return cmd
+    return ""
+
+
 def apply_auto_fixes(findings: list[Finding], yes: bool = False) -> int:
     auto = [f for f in findings if f.auto and f.remedy]
     if not auto:
@@ -54,6 +65,14 @@ def run(as_json: bool = False, fix: bool = False, yes: bool = False) -> int:
     print()
     print(report.render_profile(profile))
     print(report.render_findings(findings))
+
+    # Breadcrumb: always tell the user the single next thing to do.
+    nxt = _next_action(findings)
+    if nxt:
+        print(report.rule())
+        print(f"  {report.bold('→ Next:')} {nxt}")
+        print(report.dim("    (or just run `uft setup` and I'll walk you "
+                         "through the whole path)\n"))
 
     if fix:
         apply_auto_fixes(findings, yes=yes)

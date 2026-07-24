@@ -1,6 +1,7 @@
 """`uft` command-line entrypoint.
 
 Subcommands:
+  uft setup                               guided, resumable setup wizard
   uft doctor [--json] [--fix] [--yes]     diagnose the machine
   uft install [--backend B] [--run]       show/apply the correct install plan
   uft config  [--preset P] [--model M]    emit a training config (context presets)
@@ -13,6 +14,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+
+def _cmd_setup(args) -> int:
+    from . import wizard
+    return wizard.run(yes=args.yes)
 
 
 def _cmd_doctor(args) -> int:
@@ -102,7 +108,11 @@ def build_parser() -> argparse.ArgumentParser:
         prog="uft",
         description="Unsloth Foundation Toolkit — cross-platform installer, "
                     "doctor, and config manager for Unsloth (NVIDIA/AMD/Apple).")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd", required=False)
+
+    w = sub.add_parser("setup", help="guided, resumable setup wizard")
+    w.add_argument("--yes", action="store_true", help="run without prompting")
+    w.set_defaults(func=_cmd_setup)
 
     d = sub.add_parser("doctor", help="diagnose the machine")
     d.add_argument("--json", action="store_true")
@@ -147,6 +157,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        # bare `uft` → the handheld path
+        return _cmd_setup(argparse.Namespace(yes=False))
     return args.func(args)
 
 

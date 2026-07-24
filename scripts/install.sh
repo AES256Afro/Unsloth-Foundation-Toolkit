@@ -28,14 +28,27 @@ else
     | tar xz -C "$DIR" --strip-components=1
 fi
 
-# 3. install the uft CLI (user-level, no deps needed)
+# 3. old pip (e.g. Apple's stock 3.9) can't read modern pyproject metadata
+#    and silently installs an empty "UNKNOWN-0.0.0" — upgrade it first.
+python3 -m pip install --user --quiet --upgrade pip 2>/dev/null || true
+
+# 4. install the uft CLI (user-level, no deps needed)
 python3 -m pip install --user --quiet --break-system-packages "$DIR" 2>/dev/null \
   || python3 -m pip install --user --quiet "$DIR"
 
+# 5. make sure the user-scripts dir is on PATH (macOS puts it off-PATH)
+USERBASE="$(python3 -m site --user-base 2>/dev/null || true)"
+if [ -n "$USERBASE" ] && ! command -v uft >/dev/null 2>&1; then
+  echo ""
+  echo "NOTE: add this to your shell profile so 'uft' is on PATH:"
+  echo "  export PATH=\"$USERBASE/bin:\$PATH\""
+  echo "Until then you can always use:  python3 -m uft <command>"
+fi
+
 echo ""
 echo "Installed. Run:"
+echo "  uft setup         # guided setup — walks you through everything"
 echo "  uft doctor        # diagnose this machine"
-echo "  uft install       # get the correct Unsloth install plan"
 echo ""
-# 4. run the doctor immediately so the user gets instant value
+# 6. run the doctor immediately so the user gets instant value
 python3 -m uft doctor || true
